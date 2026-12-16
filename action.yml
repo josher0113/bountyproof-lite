@@ -1,0 +1,30 @@
+name: BountyProof Lite Bounty Issue Status
+description: Check whether a public GitHub bounty issue is closed, assigned, or archived before starting work.
+author: josher0113
+branding:
+  icon: search
+  color: blue
+inputs:
+  issue-url:
+    description: Public GitHub issue URL
+    required: true
+outputs:
+  review-before-work:
+    description: 'true when a basic status check found a reason to pause'
+    value: ${{ steps.audit.outputs.review-before-work }}
+  report:
+    description: One-line JSON report
+    value: ${{ steps.audit.outputs.report }}
+runs:
+  using: composite
+  steps:
+    - id: audit
+      shell: bash
+      env:
+        ISSUE_URL: ${{ inputs.issue-url }}
+      run: |
+        set -euo pipefail
+        report="$(python3 "$GITHUB_ACTION_PATH/bountyproof_lite.py" "$ISSUE_URL" --compact)"
+        printf 'report=%s\n' "$report" >> "$GITHUB_OUTPUT"
+        verdict="$(python3 -c 'import json,sys; print(str(json.load(sys.stdin)["review_before_work"]).lower())' <<< "$report")"
+        printf 'review-before-work=%s\n' "$verdict" >> "$GITHUB_OUTPUT"

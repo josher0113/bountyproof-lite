@@ -1,0 +1,29 @@
+name: Test free action
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest -v
+      - name: Exercise local action against a closed archived issue
+        id: audit
+        uses: ./
+        with:
+          issue-url: https://github.com/rodrigompy/bugb/issues/1
+      - name: Assert action output
+        shell: bash
+        env:
+          VERDICT: ${{ steps.audit.outputs.review-before-work }}
+          REPORT: ${{ steps.audit.outputs.report }}
+        run: |
+          test "$VERDICT" = true
+          python3 -c 'import json,os; d=json.loads(os.environ["REPORT"]); assert d["repository_archived"] and d["issue_state"] == "closed"'

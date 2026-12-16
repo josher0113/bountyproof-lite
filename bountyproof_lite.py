@@ -51,9 +51,11 @@ def check(url, fetch=get_json):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("issue_url", help="Public GitHub issue URL")
+    parser.add_argument("--compact", action="store_true", help="Print one-line JSON for GitHub Actions")
     args = parser.parse_args(argv)
     try:
-        print(json.dumps(check(args.issue_url), indent=2))
+        print(json.dumps(check(args.issue_url), separators=(",", ":") if args.compact else None,
+                         indent=None if args.compact else 2))
     except (ValueError, urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as exc:
         print(f"BountyProof Lite: {exc}", file=sys.stderr)
         return 2
